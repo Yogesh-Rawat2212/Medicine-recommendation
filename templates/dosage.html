@@ -1,0 +1,246 @@
+{% extends "index.html" %}
+
+{% block content %}
+<style>
+    /* Additional styles for severity dropdown */
+    .severity-wrapper {
+        position: relative;
+        width: 100%;
+    }
+
+    .input-group {
+        display: flex;
+        width: 100% !important;
+    }
+
+    .input-group-text {
+        display: flex;
+        align-items: center;
+        padding: 0.375rem 0.75rem;
+        background-color: transparent;
+        border: 2px solid #e9ecef;
+        border-right: none;
+        border-radius: 10px 0 0 10px;
+    }
+
+    .severity-dropdown,
+    .medicine-dropdown,
+    .form-control {
+        display: block;
+        width: 100% !important;
+        padding: 0.375rem 2.25rem 0.375rem 0.75rem;
+        -moz-padding-start: calc(0.75rem - 3px);
+        font-size: 1rem;
+        font-weight: 400;
+        line-height: 1.5;
+        color: #212529;
+        background-color: #fff;
+        border: 2px solid #e9ecef;
+        border-radius: 0 10px 10px 0;
+        transition: border-color .15s ease-in-out,box-shadow .15s ease-in-out;
+        -webkit-appearance: none;
+        -moz-appearance: none;
+        appearance: none;
+    }
+
+    select.severity-dropdown,
+    select.medicine-dropdown {
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23343a40' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+        background-repeat: no-repeat;
+        background-position: right 0.75rem center;
+        background-size: 16px 12px;
+    }
+
+    .input-group > .form-control,
+    .input-group > .severity-dropdown,
+    .input-group > .medicine-dropdown {
+        position: relative;
+        flex: 1 1 auto;
+        width: 1% !important;
+        min-width: 0;
+    }
+
+    select option {
+        padding: 8px;
+        font-size: 1rem;
+    }
+
+    @media (max-width: 768px) {
+        .severity-wrapper,
+        .medicine-wrapper,
+        .input-group,
+        .severity-dropdown,
+        .medicine-dropdown {
+            width: 100% !important;
+        }
+    }
+</style>
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card animate__animated animate__fadeIn">
+                <div class="card-header bg-primary text-white">
+                    <h3 class="mb-0"><i class="bi bi-calculator"></i> Medicine Dosage Calculator</h3>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('calculate_dosage') }}" id="dosageForm" class="needs-validation" novalidate>
+                        <div class="form-group mb-3">
+                            <label for="medicine">Select Medicine:</label>
+                            <div class="medicine-wrapper">
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-capsule"></i></span>
+                                    <select class="form-control medicine-dropdown" id="medicine" name="medicine" required>
+                                        <option value="">Choose a medicine...</option>
+                                        {% for medicine in medicines|sort %}
+                                        <option value="{{ medicine }}">{{ medicine }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="invalid-feedback">Please select a medicine.</div>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group mb-3">
+                                    <label for="age">
+                                        <i class="bi bi-person"></i> Age (years):
+                                        <i class="bi bi-info-circle text-primary" 
+                                           data-bs-toggle="tooltip" 
+                                           title="Enter age between 0-120 years. Ages 1-14 will receive syrup formulation."></i>
+                                    </label>
+                                    <input type="number" 
+                                           class="form-control" 
+                                           id="age" 
+                                           name="age" 
+                                           required 
+                                           min="0" 
+                                           max="120"
+                                           placeholder="Enter age">
+                                    <div class="invalid-feedback">Please enter a valid age (0-120).</div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group mb-3">
+                                    <label for="weight">
+                                        <i class="bi bi-speedometer2"></i> Weight (kg):
+                                        <i class="bi bi-info-circle text-primary" 
+                                           data-bs-toggle="tooltip" 
+                                           title="Enter weight in kilograms"></i>
+                                    </label>
+                                    <input type="number" 
+                                           class="form-control" 
+                                           id="weight" 
+                                           name="weight" 
+                                           required 
+                                           min="0" 
+                                           step="0.1"
+                                           placeholder="Enter weight">
+                                    <div class="invalid-feedback">Please enter a valid weight.</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label for="severity">
+                                <i class="bi bi-thermometer-half"></i> Severity Level:
+                                <i class="bi bi-info-circle text-primary" 
+                                   data-bs-toggle="tooltip" 
+                                   title="Select the severity level of your condition"></i>
+                            </label>
+                            <div class="severity-wrapper">
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-activity"></i></span>
+                                    <select class="form-control severity-dropdown" id="severity" name="severity" required>
+                                        <option value="">Select severity level...</option>
+                                        {% for level in severity_levels %}
+                                        <option value="{{ level }}">{{ level }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="invalid-feedback">Please select a severity level.</div>
+                            </div>
+                        </div>
+
+                        <div class="text-center">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-calculator"></i> Calculate Dosage
+                                <span class="spinner-border spinner-border-sm loading-spinner" role="status"></span>
+                            </button>
+                        </div>
+                    </form>
+
+                    {% if dosage_info %}
+                    <div class="mt-4 animate__animated animate__fadeIn">
+                        <h4 class="text-center mb-3">
+                            <i class="bi bi-clipboard2-check"></i> Dosage Information
+                        </h4>
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h5 class="card-title text-primary">
+                                    <i class="bi bi-capsule"></i> {{ dosage_info.medicine }}
+                                </h5>
+                                <div class="row mt-3">
+                                    <div class="col-md-6">
+                                        <div class="info-item mb-3">
+                                            <h6><i class="bi bi-droplet-fill"></i> Recommended Dosage</h6>
+                                            <p class="text-success fw-bold">{{ dosage_info.dosage }}</p>
+                                        </div>
+                                        <div class="info-item mb-3">
+                                            <h6><i class="bi bi-clock"></i> Frequency</h6>
+                                            <p>{{ dosage_info.frequency }}</p>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="info-item mb-3">
+                                            <h6><i class="bi bi-calendar-check"></i> Duration</h6>
+                                            <p>{{ dosage_info.duration }}</p>
+                                        </div>
+                                        <div class="info-item mb-3">
+                                            <h6><i class="bi bi-exclamation-triangle"></i> Special Instructions</h6>
+                                            <p>{{ dosage_info.instructions }}</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="alert alert-warning mt-2">
+                                    <i class="bi bi-exclamation-circle"></i>
+                                    <small>Note: This is a general recommendation. Always consult with your healthcare provider for personalized medical advice.</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Form validation
+    document.getElementById('dosageForm').addEventListener('submit', function(event) {
+        if (!this.checkValidity()) {
+            event.preventDefault();
+            event.stopPropagation();
+        } else {
+            document.querySelector('.loading-spinner').style.display = 'inline-block';
+        }
+        this.classList.add('was-validated');
+    });
+
+    // Initialize tooltips
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+
+    // Age-based warning
+    document.getElementById('age').addEventListener('change', function() {
+        const age = parseFloat(this.value);
+        if (age <= 14) {
+            alert('For ages 14 and under, syrup formulation will be recommended.');
+        }
+    });
+</script>
+{% endblock %} 
